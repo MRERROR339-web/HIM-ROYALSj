@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Himalayan Royals</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* A subtle, cool gray background */
+        }
+        
+        /* Custom styles for the spin wheel container */
+        .wheel-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            border-radius: 50%;
+            overflow: hidden;
+            background-color: #fff;
+            transition: transform 4s cubic-bezier(0.2, 0.9, 0.4, 1.0); /* Spinning animation */
+        }
+        
+        /* Custom styles for the pointer/arrow */
+        .pointer {
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ef4444; /* Red color */
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        /* Styles for the hamburger menu icon */
+        .hamburger-icon span {
+            display: block;
+            width: 30px;
+            height: 3px;
+            background-color: #1e293b;
+            margin: 6px 0;
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* Styles for the modal backdrop and content */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Set canvas dimensions and appearance */
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <!-- Sidebar Menu -->
+    <div id="sidebar" class="fixed top-0 right-0 h-full w-64 bg-white z-40 transition-transform duration-300 ease-in-out transform translate-x-full shadow-lg p-6">
+        <div class="flex justify-end">
+            <button id="close-menu-btn" class="text-3xl font-bold text-gray-800">&times;</button>
+        </div>
+        <div class="mt-8 space-y-4">
+            <a href="#" class="block text-xl text-gray-700 hover:text-blue-500 font-semibold transition-colors duration-200" data-section="spin">Spin</a>
+            <a href="#" class="block text-xl text-gray-700 hover:text-blue-500 font-semibold transition-colors duration-200" data-section="withdraw">Withdraw</a>
+            <a href="#" class="block text-xl text-gray-700 hover:text-blue-500 font-semibold transition-colors duration-200" data-section="notification">Notification</a>
+            <a href="#" class="block text-xl text-gray-700 hover:text-blue-500 font-semibold transition-colors duration-200">Our Policy</a>
+            <a href="#" class="block text-xl text-gray-700 hover:text-blue-500 font-semibold transition-colors duration-200">Account</a>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="relative w-full max-w-sm mx-auto p-4 md:p-6 bg-white rounded-xl shadow-2xl flex flex-col items-center">
+        <!-- Header Section -->
+        <div class="w-full flex justify-between items-center mb-6">
+            <!-- App Name & Balance -->
+            <div class="text-center w-full">
+                <h1 class="text-3xl font-bold text-blue-600">Himalayan Royals</h1>
+                <p class="text-lg font-semibold text-gray-600 mt-2">Balance: <span id="xd-balance">0</span> XD</p>
+            </div>
+            
+            <!-- Hamburger Menu Icon -->
+            <button id="menu-btn" class="absolute top-4 right-4">
+                <div class="hamburger-icon space-y-2">
+                    <span class="block w-8 h-1 bg-gray-800 rounded"></span>
+                    <span class="block w-8 h-1 bg-gray-800 rounded"></span>
+                    <span class="block w-8 h-1 bg-gray-800 rounded"></span>
+                </div>
+            </button>
+        </div>
+        
+        <!-- Spin Wheel Section -->
+        <div id="spin-section" class="w-full flex flex-col items-center">
+            <!-- Spin Wheel and Pointer -->
+            <div class="relative flex items-center justify-center mb-8">
+                <div id="wheel-container" class="wheel-container">
+                    <canvas id="wheelCanvas" width="350" height="350"></canvas>
+                </div>
+                <div class="pointer"></div>
+            </div>
+
+            <!-- Spin Button -->
+            <button id="spin-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                Spin the Wheel!
+            </button>
+        </div>
+
+        <!-- Withdraw Section -->
+        <div id="withdraw-section" class="w-full hidden">
+            <h2 class="text-2xl font-bold text-gray-800 text-center mb-4">Withdraw Funds</h2>
+            <div class="bg-yellow-100 text-yellow-800 p-4 rounded-lg mb-6">
+                <p class="text-sm font-semibold">NOTE: PLEASE CREATE A GAMEPASS IN PLS DONATE WITH 40% HIGHER THEN THE AMOUNT YOU REDEEM BECAUSE PLS DONATE DEDUCT IT.</p>
+            </div>
+            <form id="withdraw-form" class="space-y-4">
+                <div>
+                    <label for="redeem-amount" class="block text-sm font-medium text-gray-700">Enter Amount (XD)</label>
+                    <input type="number" id="redeem-amount" name="redeem-amount" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="e.g., 700">
+                </div>
+                <div>
+                    <label for="roblox-username" class="block text-sm font-medium text-gray-700">Enter Roblox Username</label>
+                    <input type="text" id="roblox-username" name="roblox-username" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Your Roblox Username">
+                </div>
+                <div>
+                    <label for="remarks" class="block text-sm font-medium text-gray-700">Remarks</label>
+                    <textarea id="remarks" name="remarks" rows="3" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Optional comments"></textarea>
+                </div>
+                <button type="submit" id="withdraw-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                    Withdraw
+                </button>
+            </form>
+        </div>
+
+        <!-- Notification Section -->
+        <div id="notification-section" class="w-full hidden">
+            <h2 class="text-2xl font-bold text-gray-800 text-center mb-4">Notifications</h2>
+            <div id="notification-list-container" class="bg-white p-4 rounded-lg shadow-md max-h-64 overflow-y-auto">
+                <ul id="notification-list" class="space-y-2">
+                    <!-- Notifications will be dynamically added here -->
+                </ul>
+            </div>
+            <button id="clear-notifications-btn" class="w-full mt-4 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-full transition-colors duration-200">
+                Clear All Notifications
+            </button>
+        </div>
+
+        <!-- Referral Code -->
+        <div class="absolute bottom-4 left-4 text-xs text-gray-500 font-mono">
+            Referral Code: <span id="referral-code" class="font-bold"></span>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Messages -->
+    <div id="message-modal" class="modal flex items-center justify-center">
+        <div class="modal-content text-center max-w-sm mx-auto">
+            <h2 id="modal-title" class="text-2xl font-bold mb-4 text-gray-800"></h2>
+            <p id="modal-message" class="text-lg text-gray-600 mb-6"></p>
+            <button id="modal-close-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full transition-colors duration-200">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Use a unique ID for this app to store data in localStorage
+        const APP_ID = 'himalayan-royals-app';
+
+        // --- Game Configuration ---
+        const segments = [
+            { text: '2 XD', value: 2, chance: 37, color: '#fca5a5' },
+            { text: '4 XD', value: 4, chance: 30, color: '#fdbf6f' },
+            { text: '10 XD', value: 10, chance: 10, color: '#a7f3d0' },
+            { text: '20 XD', value: 20, chance: 5, color: '#93c5fd' },
+            { text: 'Jackpot', value: 0, chance: 0, color: '#fcd34d' },
+            { text: '16 XD', value: 16, chance: 15, color: '#dbeafe' },
+            { text: '50 XD', value: 50, chance: 2, color: '#f9a8d4' },
+            { text: '100 XD', value: 100, chance: 1, color: '#a5b4fc' },
+        ];
+
+        // Jackpot constants
+        const JACKPOT_UPDATE_INTERVAL = 2 * 60 * 1000; // 2 minutes in milliseconds
+        const JACKPOT_RESET_INTERVAL = 4 * 60 * 60 * 1000; // 4 hours in milliseconds
+
+        // Withdrawal constants
+        const MIN_WITHDRAW_XD = 700;
+        const MAX_WITHDRAW_XD = 100000;
+        const GAMEPASS_DEDUCTION_RATE = 0.40;
+
+        // --- State Variables ---
+        let xdBalance = 0;
+        let jackpot = 0;
+        let referralCode = '';
+        let isSpinning = false;
+        let lastJackpotResetTime = 0;
+        let lastJackpotUpdateTime = 0;
+        let notifications = [];
+
+        // --- DOM Elements ---
+        const wheelCanvas = document.getElementById('wheelCanvas');
+        const ctx = wheelCanvas.getContext('2d');
+        const spinBtn = document.getElementById('spin-btn');
+        const xdBalanceEl = document.getElementById('xd-balance');
+        const referralCodeEl = document.getElementById('referral-code');
+        const wheelContainer = document.getElementById('wheel-container');
+        const menuBtn = document.getElementById('menu-btn');
+        const closeMenuBtn = document.getElementById('close-menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const spinSection = document.getElementById('spin-section');
+        const withdrawSection = document.getElementById('withdraw-section');
+        const notificationSection = document.getElementById('notification-section');
+        const messageModal = document.getElementById('message-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const redeemAmountInput = document.getElementById('redeem-amount');
+        const robloxUsernameInput = document.getElementById('roblox-username');
+        const remarksInput = document.getElementById('remarks');
+        const withdrawForm = document.getElementById('withdraw-form');
+        const notificationList = document.getElementById('notification-list');
+        const clearNotificationsBtn = document.getElementById('clear-notifications-btn');
+
+        // --- Helper Functions ---
+
+        /**
+         * Saves all persistent game data to localStorage.
+         */
+        function saveData() {
+            localStorage.setItem(`${APP_ID}-data`, JSON.stringify({
+                xdBalance,
+                jackpot,
+                referralCode,
+                lastJackpotResetTime,
+                lastJackpotUpdateTime,
+                notifications,
+            }));
+        }
+
+        /**
+         * Loads game data from localStorage or initializes default values.
+         */
+        function loadData() {
+            const savedData = localStorage.getItem(`${APP_ID}-data`);
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                xdBalance = data.xdBalance || 0;
+                jackpot = data.jackpot || 0;
+                referralCode = data.referralCode || generateReferralCode();
+                lastJackpotResetTime = data.lastJackpotResetTime || Date.now();
+                lastJackpotUpdateTime = data.lastJackpotUpdateTime || Date.now();
+                notifications = data.notifications || [];
+            } else {
+                // Initialize with some starting balance and default notifications
+                xdBalance = 1000;
+                referralCode = generateReferralCode();
+                lastJackpotResetTime = Date.now();
+                lastJackpotUpdateTime = Date.now();
+                notifications.push({
+                    message: "Welcome to Himalayan Royals! Check back here for updates.",
+                    timestamp: Date.now()
+                });
+                saveData();
+            }
+            updateUI();
+        }
+        
+        /**
+         * Generates a unique referral code.
+         * @returns {string} The unique referral code.
+         */
+        function generateReferralCode() {
+            return `HR-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        }
+
+        /**
+         * Displays a custom message box instead of using an alert.
+         * @param {string} title The title of the message.
+         * @param {string} message The content of the message.
+         */
+        function showMessage(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            messageModal.style.display = 'flex';
+        }
+
+        /**
+         * Draws the prize wheel on the canvas.
+         */
+        function drawWheel() {
+            const totalSegments = segments.length;
+            const arcSize = (2 * Math.PI) / totalSegments;
+            const radius = wheelCanvas.width / 2;
+            const centerX = radius;
+            const centerY = radius;
+            ctx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+
+            segments.forEach((segment, i) => {
+                const startAngle = i * arcSize;
+                const endAngle = (i + 1) * arcSize;
+
+                // Draw the segment
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.lineTo(centerX, centerY);
+                ctx.fillStyle = segment.color;
+                ctx.fill();
+
+                // Draw the text
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + arcSize / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 16px Inter';
+                ctx.fillText(segment.text, radius * 0.85, 5);
+                ctx.restore();
+            });
+
+            // Draw the center circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 30, 0, 2 * Math.PI);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#1e293b';
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 12px Inter';
+            ctx.fillText('SPIN', centerX, centerY);
+        }
+
+        /**
+         * Selects a winning segment based on probabilities.
+         * @returns {object} The winning segment.
+         */
+        function getRandomSegment() {
+            const rand = Math.random() * 100;
+            let cumulativeChance = 0;
+            for (const segment of segments) {
+                if (rand < cumulativeChance + segment.chance) {
+                    return segment;
+                }
+                cumulativeChance += segment.chance;
+            }
+            // Fallback in case of rounding errors
+            return segments[segments.length - 1]; 
+        }
+
+        /**
+         * Handles the spinning animation and result.
+         */
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+
+            const winningSegment = getRandomSegment();
+            const segmentIndex = segments.indexOf(winningSegment);
+            const totalSegments = segments.length;
+            const segmentArc = 360 / totalSegments;
+            const minAngle = segmentIndex * segmentArc;
+            const maxAngle = (segmentIndex + 1) * segmentArc;
+            
+            // Generate a random angle within the winning segment
+            const randomAngle = Math.random() * (maxAngle - minAngle) + minAngle;
+
+            // Calculate total rotation for a dramatic spin (at least 5 full rotations)
+            const totalRotation = 360 * 5 + 360 - randomAngle;
+            
+            let start = null;
+            const duration = 4000; // 4 seconds
+            
+            function animate(timestamp) {
+                if (!start) start = timestamp;
+                const elapsed = timestamp - start;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Use a cubic easing function for a smooth stop
+                const easedProgress = 1 - Math.pow(1 - progress, 3);
+                const rotation = easedProgress * totalRotation;
+                
+                wheelContainer.style.transform = `rotate(${rotation}deg)`;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    // Spin finished
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    handleWin(winningSegment);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+        
+        /**
+         * Handles the win, updates balance, and saves data.
+         * @param {object} winningSegment The segment the wheel landed on.
+         */
+        function handleWin(winningSegment) {
+            let winAmount = winningSegment.value;
+            let message = '';
+            
+            if (winningSegment.text === 'Jackpot') {
+                if (jackpot > 0) {
+                    winAmount = jackpot;
+                    jackpot = 0;
+                    message = `Congratulations! You won the Jackpot of ${winAmount} XD!`;
+                } else {
+                    winAmount = 0;
+                    message = `Sorry, the Jackpot was empty. Better luck next time!`;
+                }
+            } else {
+                message = `You won ${winAmount} XD!`;
+            }
+            
+            xdBalance += winAmount;
+            updateUI();
+            saveData();
+            showMessage('Spin Result', message);
+        }
+
+        /**
+         * Handles the withdrawal request from the form.
+         * @param {Event} e The form submission event.
+         */
+        function handleWithdraw(e) {
+            e.preventDefault();
+            const amount = parseInt(redeemAmountInput.value, 10);
+            const username = robloxUsernameInput.v
